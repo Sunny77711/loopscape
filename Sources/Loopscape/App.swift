@@ -2,17 +2,17 @@ import SwiftUI
 import AppKit
 
 @main
-struct LiveWallpaperApp: App {
+struct LoopscapeApp: App {
     @StateObject private var model = WallpaperModel()
 
     var body: some Scene {
-        WindowGroup("Live Wallpaper") {
+        WindowGroup("Loopscape") {
             ContentView(model: model)
                 .frame(minWidth: 640, minHeight: 480)
         }
         .defaultSize(width: 760, height: 580)
 
-        MenuBarExtra("Live Wallpaper", systemImage: "photo.on.rectangle.angled") {
+        MenuBarExtra("Loopscape", systemImage: "photo.on.rectangle.angled") {
             Button("Choose GIF…") { model.chooseGIF() }
             Button(model.isRunning ? "Pause Wallpaper" : "Resume Wallpaper") { model.togglePlayback() }
                 .disabled(model.gifURL == nil)

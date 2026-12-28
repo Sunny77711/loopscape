@@ -2,8 +2,8 @@
 import PackageDescription
 
 let package = Package(
-    name: "LiveWallpaper",
+    name: "Loopscape",
     platforms: [.macOS(.v13)],
-    products: [.executable(name: "LiveWallpaper", targets: ["LiveWallpaper"])],
-    targets: [.executableTarget(name: "LiveWallpaper")]
+    products: [.executable(name: "Loopscape", targets: ["Loopscape"])],
+    targets: [.executableTarget(name: "Loopscape")]
 )

@@ -23,7 +23,7 @@ final class WallpaperModel: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var suspended = false
     private let storage = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("LiveWallpaper", isDirectory: true)
+        .appendingPathComponent("Loopscape", isDirectory: true)
 
     init() {
         mode = ScaleMode(rawValue: UserDefaults.standard.string(forKey: "scaleMode") ?? "fill") ?? .fill

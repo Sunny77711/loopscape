@@ -1,4 +1,4 @@
-# loopscape
+# Loopscape
 
 A small native macOS app built with SwiftUI and AppKit. Drop in an animated GIF to loop it behind your desktop icons, across connected displays.
 
@@ -8,7 +8,7 @@ Requires macOS 13 or later and Xcode command line tools with Swift 5.9 or later.
 
 ```sh
 ./scripts/build-app.sh
-open "build/Live Wallpaper.app"
+open "build/Loopscape.app"
 ```
 
 You can also open `Package.swift` in Xcode and run the executable target.
@@ -23,7 +23,7 @@ You can also open `Package.swift` in Xcode and run the executable target.
 - Display changes rebuild the wallpaper windows automatically.
 - The imported GIF and scaling preference are remembered. Reopening the app starts paused; press Set Wallpaper to resume.
 
-GIFs are copied into `~/Library/Application Support/LiveWallpaper`, so moving the original doesn't break playback. No network services or third-party dependencies are used.
+GIFs are copied into `~/Library/Application Support/Loopscape`, so moving the original doesn't break playback. No network services or third-party dependencies are used.
 
 ## Limits and manual checks
 
