@@ -1,4 +1,4 @@
-# Live Wallpaper
+# loopscape
 
 A small native macOS app built with SwiftUI and AppKit. Drop in an animated GIF to loop it behind your desktop icons, across connected displays.
 
