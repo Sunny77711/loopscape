@@ -16,6 +16,7 @@ You can also open `Package.swift` in Xcode and run the executable target.
 ## First version
 
 - Choose or drop an animated GIF; importing starts playback.
+- Show the original GIF filename, including after reopening the app; hover to see long filenames.
 - Preview the animation and switch between Fill and Fit.
 - Pause, resume, choose, or remove the wallpaper from the menu bar.
 - Pause restores your normal wallpaper. Quit closes every wallpaper window.
@@ -23,7 +24,7 @@ You can also open `Package.swift` in Xcode and run the executable target.
 - Display changes rebuild the wallpaper windows automatically.
 - The imported GIF and scaling preference are remembered. Reopening the app starts paused; press Set Wallpaper to resume.
 
-GIFs are copied into `~/Library/Application Support/Loopscape`, so moving the original doesn't break playback. No network services or third-party dependencies are used.
+GIFs are copied into `~/Library/Application Support/Loopscape`, so moving the original doesn't break playback. Copies use unique internal filenames to avoid collisions; the original name is saved separately for display. GIFs imported before filename support need to be imported again to show their original names. No network services or third-party dependencies are used.
 
 ## Limits and manual checks
 

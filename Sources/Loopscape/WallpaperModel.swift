@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 @MainActor
 final class WallpaperModel: ObservableObject {
     @Published private(set) var gifURL: URL?
+    @Published private(set) var gifDisplayName: String?
     @Published private(set) var isRunning = false
     @Published var error: String?
     @Published var mode: ScaleMode = .fill {
@@ -29,7 +30,10 @@ final class WallpaperModel: ObservableObject {
         mode = ScaleMode(rawValue: UserDefaults.standard.string(forKey: "scaleMode") ?? "fill") ?? .fill
         if let name = UserDefaults.standard.string(forKey: "gifName") {
             let url = storage.appendingPathComponent(name)
-            if FileManager.default.fileExists(atPath: url.path) { gifURL = url }
+            if FileManager.default.fileExists(atPath: url.path) {
+                gifURL = url
+                gifDisplayName = UserDefaults.standard.string(forKey: "gifDisplayName") ?? name
+            }
         }
         let center = NSWorkspace.shared.notificationCenter
         observers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
@@ -71,6 +75,8 @@ final class WallpaperModel: ObservableObject {
             try FileManager.default.copyItem(at: url, to: destination)
             let previous = gifURL
             gifURL = destination
+            gifDisplayName = url.lastPathComponent
+            UserDefaults.standard.set(gifDisplayName, forKey: "gifDisplayName")
             UserDefaults.standard.set(destination.lastPathComponent, forKey: "gifName")
             isRunning = true
             refreshWindows()
@@ -90,6 +96,8 @@ final class WallpaperModel: ObservableObject {
         let previous = gifURL
         isRunning = false
         gifURL = nil
+        gifDisplayName = nil
+        UserDefaults.standard.removeObject(forKey: "gifDisplayName")
         UserDefaults.standard.removeObject(forKey: "gifName")
         refreshWindows()
         if let previous { try? FileManager.default.removeItem(at: previous) }

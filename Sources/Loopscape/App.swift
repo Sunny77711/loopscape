@@ -61,7 +61,9 @@ struct ContentView: View {
             }
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(model.gifURL?.lastPathComponent ?? "No GIF selected").font(.headline).lineLimit(1)
+                    Text(model.gifDisplayName ?? "No GIF selected").font(.headline).lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(model.gifDisplayName ?? "No GIF selected")
                     Text(model.status).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
