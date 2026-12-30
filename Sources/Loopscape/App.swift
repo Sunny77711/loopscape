@@ -4,6 +4,7 @@ import AppKit
 @main
 struct LoopscapeApp: App {
     @StateObject private var model = WallpaperModel()
+    @StateObject private var loginItem = LoginItemModel()
 
     var body: some Scene {
         WindowGroup("Loopscape") {
@@ -11,6 +12,10 @@ struct LoopscapeApp: App {
                 .frame(minWidth: 640, minHeight: 680)
         }
         .defaultSize(width: 780, height: 720)
+
+        Settings {
+            SettingsView(loginItem: loginItem)
+        }
 
         MenuBarExtra("Loopscape", systemImage: "photo.on.rectangle.angled") {
             Label(model.playbackState.title, systemImage: model.playbackState.symbol)
@@ -21,6 +26,16 @@ struct LoopscapeApp: App {
             Button("Clear Wallpaper") { model.remove() }
                 .disabled(model.gifURL == nil)
             Divider()
+            if #available(macOS 14.0, *) {
+                SettingsLink { Text("Settings…") }
+                    .keyboardShortcut(",", modifiers: .command)
+            } else {
+                Button("Settings…") {
+                    NSApp.activate(ignoringOtherApps: true)
+                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }
     }
