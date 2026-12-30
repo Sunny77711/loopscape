@@ -1,0 +1,58 @@
+import XCTest
+@testable import Loopscape
+
+final class WallpaperLibraryTests: XCTestCase {
+    private func withLibrary(_ body: (WallpaperLibrary, URL) throws -> Void) throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("My favorite loop.gif")
+        try Data("fixture".utf8).write(to: source)
+        try body(WallpaperLibrary(directory: root.appendingPathComponent("library")), source)
+    }
+
+    func testImportsKeepNamesAndUseUniqueCopiesAcrossReloads() throws {
+        try withLibrary { library, source in
+            XCTAssertEqual(try library.load(), [])
+            let first = try library.adding(source, to: [])
+            let second = try library.adding(source, to: first)
+            XCTAssertEqual(second.count, 2)
+            XCTAssertNotEqual(second[0].filename, second[1].filename)
+            XCTAssertEqual(second[0].displayName, source.lastPathComponent)
+            XCTAssertEqual(try library.load(), second)
+            XCTAssertEqual(try Data(contentsOf: library.url(for: second[0])), try Data(contentsOf: source))
+        }
+    }
+
+    func testDeletionPreservesOtherWallpapersAndOriginal() throws {
+        try withLibrary { library, source in
+            let items = try library.adding(source, to: library.adding(source, to: []))
+            let kept = try library.deleting(items[0], from: items)
+            XCTAssertEqual(try library.load(), kept)
+            XCTAssertEqual(kept, [items[1]])
+            XCTAssertFalse(FileManager.default.fileExists(atPath: library.url(for: items[0]).path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: library.url(for: items[1]).path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+        }
+    }
+
+    func testFailedManifestWriteRollsBackImportedCopy() throws {
+        try withLibrary { library, source in
+            try FileManager.default.createDirectory(at: library.directory.appendingPathComponent("library.json"), withIntermediateDirectories: true)
+            XCTAssertThrowsError(try library.adding(source, to: []))
+            let files = try FileManager.default.contentsOfDirectory(atPath: library.directory.path)
+            XCTAssertEqual(files, ["library.json"])
+        }
+    }
+
+    func testCorruptManifestIsReportedWithoutOverwriting() throws {
+        try withLibrary { library, _ in
+            try FileManager.default.createDirectory(at: library.directory, withIntermediateDirectories: true)
+            let url = library.directory.appendingPathComponent("library.json")
+            let data = Data("broken json".utf8)
+            try data.write(to: url)
+            XCTAssertThrowsError(try library.load())
+            XCTAssertEqual(try Data(contentsOf: url), data)
+        }
+    }
+}

@@ -13,31 +13,40 @@ open "build/Loopscape.app"
 
 You can also open `Package.swift` in Xcode and run the executable target.
 
-## First version
+## Features
 
 - Choose or drop an animated GIF; importing starts playback.
 - Show the original GIF filename, including after reopening the app; hover to see long filenames.
 - Preview the animation and switch between Fill and Fit.
 - See Ready, Playing, Paused, or Sleeping status in the window and menu bar.
-- Choose a GIF with ⌘O, adjust Fill/Fit, pause/resume, or remove the imported GIF from the main window.
-- Pause, resume, choose, or remove the wallpaper from the menu bar.
+- Choose a GIF with ⌘O, adjust Fill/Fit, pause/resume, or clear the active wallpaper from the main window.
+- Pause, resume, choose, or clear the wallpaper from the menu bar.
 - Pause restores your normal wallpaper. Quit closes every wallpaper window.
 - Playback suspends when the system or displays sleep and resumes on wake.
 - Display changes rebuild the wallpaper windows automatically.
-- The imported GIF and scaling preference are remembered. Reopening the app starts paused; press Set Wallpaper to resume.
+- The imported GIF and scaling preference are remembered. Reopening the app starts paused; press Resume to play it again.
 
 GIFs are copied into `~/Library/Application Support/Loopscape`, so moving the original doesn't break playback. Copies use unique internal filenames to avoid collisions; the original name is saved separately for display. GIFs imported before filename support need to be imported again to show their original names. No network services or third-party dependencies are used.
+
+## Wallpaper library
+
+Every import is kept in your local library. Open **Library** beside the status badge to browse static thumbnails, search by filename, and click a wallpaper to play it. Entries are shown newest first. Importing two GIFs with the same name keeps separate copies.
+
+**Clear** restores your normal desktop and keeps the GIF in the library. The trash button in the library permanently deletes Loopscape’s copy after confirmation; the original source file stays untouched. Deleting the active wallpaper also clears the desktop. Your previously saved GIF is added to the library automatically on first launch.
+
+The library index is stored atomically in `library.json` alongside the copies. A damaged index is reported rather than silently replaced; back up this folder before making manual changes.
 
 ## Limits and manual checks
 
 Large GIFs can use substantial memory and CPU, especially across multiple monitors. Start with a small, screen-sized GIF. This version does not include video playback, launch at login, per-monitor selection, or a dedicated screen-lock observer.
 
-Before a release, check on a Mac: import and drag/drop a GIF; reject a static image; compare Fill and Fit; confirm desktop icons remain clickable; pause/resume; sleep/wake; connect/disconnect a monitor; switch Spaces; quit and reopen. Full-screen apps and desktop window layering can behave differently across macOS releases and need hands-on verification.
+Before a release, check on a Mac: import and drag/drop a GIF; reject a static image; compare Fill and Fit; confirm desktop icons remain clickable; pause/resume; sleep/wake; connect/disconnect a monitor; switch Spaces; quit and reopen; import multiple GIFs; search the library; clear and reselect; cancel/confirm deletion of active and inactive entries. Full-screen apps and desktop window layering can behave differently across macOS releases and need hands-on verification.
 
 ## Development
 
 ```sh
 swift build
+swift test
 ```
 
 The packaging script creates an ad-hoc signed local app in `build/`. Distribution to other Macs requires proper signing and notarization.
