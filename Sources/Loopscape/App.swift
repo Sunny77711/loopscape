@@ -25,33 +25,77 @@ struct LoopscapeApp: App {
 
 struct ContentView: View {
     @ObservedObject var model: WallpaperModel
+    @State private var isDropTargeted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            HStack {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("A little life for your desktop.").font(.largeTitle.bold())
-                    Text("Your favorite GIF, quietly looping behind your icons.").foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                Image(systemName: "infinity")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 58, height: 58)
+                    .background(
+                        LinearGradient(colors: [.mint, .teal], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 17)
+                    )
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Loopscape")
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                    Text("A little life for your desktop.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(.mint)
             }
             ZStack {
-                RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.25))
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(.background.opacity(0.7))
                 if let url = model.gifURL {
                     GIFView(url: url, mode: model.mode, playing: model.isRunning)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
                 } else {
-                    VStack(spacing: 12) {
-                        Image(systemName: "photo.badge.plus").font(.system(size: 44)).foregroundStyle(.mint)
-                        Text("Give your desktop something to loop").font(.title3.bold())
-                        Text("Choose a GIF or drop one here").foregroundStyle(.secondary)
-                        Button("Choose GIF…", action: model.chooseGIF).buttonStyle(.borderedProminent).tint(.mint)
+                    VStack(spacing: 14) {
+                        Image(systemName: "photo.on.rectangle.angled")
+                            .font(.system(size: 36, weight: .light))
+                            .foregroundStyle(.teal)
+                            .frame(width: 76, height: 76)
+                            .background(.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 22))
+                            .accessibilityHidden(true)
+                        VStack(spacing: 6) {
+                            Text("Your desktop, in motion")
+                                .font(.title2.weight(.semibold))
+                            Text("Drop an animated GIF here to make it yours.")
+                                .foregroundStyle(.secondary)
+                        }
+                        Button("Choose GIF…", action: model.chooseGIF)
+                            .buttonStyle(.borderedProminent)
+                            .tint(.teal)
+                            .controlSize(.large)
                     }
+                    .padding(24)
+                }
+                if isDropTargeted {
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(.teal.opacity(0.18))
+                        .overlay {
+                            Label("Drop your GIF to play", systemImage: "arrow.down.doc")
+                                .font(.headline)
+                                .padding(16)
+                                .background(.regularMaterial, in: Capsule())
+                        }
+                        .allowsHitTesting(false)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            .frame(maxWidth: .infinity, minHeight: 220, maxHeight: .infinity)
+            .overlay {
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(isDropTargeted ? Color.teal : Color.primary.opacity(0.1),
+                                  style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1,
+                                                     dash: model.gifURL == nil ? [7, 5] : []))
+                    .allowsHitTesting(false)
+            }
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                 guard let provider = providers.first else { return false }
                 _ = provider.loadObject(ofClass: URL.self) { url, _ in
                     guard let url else { return }
@@ -79,6 +123,14 @@ struct ContentView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(28)
+        .background {
+            LinearGradient(
+                colors: [Color(nsColor: .windowBackgroundColor), Color.mint.opacity(0.08)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+        }
         .alert("Couldn’t open GIF", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
         } message: { Text(model.error ?? "") }
