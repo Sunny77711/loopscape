@@ -3,7 +3,7 @@ import SwiftUI
 import ImageIO
 import UniformTypeIdentifiers
 
- enum ScaleMode: String { case fill, fit }
+enum ScaleMode: String { case fill, fit }
 
 @MainActor
 final class WallpaperModel: ObservableObject {
@@ -17,12 +17,16 @@ final class WallpaperModel: ObservableObject {
             refreshWindows()
         }
     }
-    var status: String {
-        gifURL == nil ? "Ready when you are" : (isRunning ? "Playing on all displays" : "Paused")
+    var playbackState: PlaybackState {
+        guard gifURL != nil else { return .ready }
+        guard isRunning else { return .paused }
+        return suspended ? .sleeping : .playing
     }
+    var status: String { playbackState.detail }
+    var isPlaying: Bool { playbackState == .playing }
     private var windows: [NSWindow] = []
     private var observers: [NSObjectProtocol] = []
-    private var suspended = false
+    @Published private(set) var suspended = false
     private let storage = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Loopscape", isDirectory: true)
 

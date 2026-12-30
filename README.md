@@ -18,6 +18,8 @@ You can also open `Package.swift` in Xcode and run the executable target.
 - Choose or drop an animated GIF; importing starts playback.
 - Show the original GIF filename, including after reopening the app; hover to see long filenames.
 - Preview the animation and switch between Fill and Fit.
+- See Ready, Playing, Paused, or Sleeping status in the window and menu bar.
+- Choose a GIF with ⌘O, adjust Fill/Fit, pause/resume, or remove the imported GIF from the main window.
 - Pause, resume, choose, or remove the wallpaper from the menu bar.
 - Pause restores your normal wallpaper. Quit closes every wallpaper window.
 - Playback suspends when the system or displays sleep and resumes on wake.

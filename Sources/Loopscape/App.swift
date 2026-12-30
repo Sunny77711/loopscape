@@ -8,15 +8,18 @@ struct LoopscapeApp: App {
     var body: some Scene {
         WindowGroup("Loopscape") {
             ContentView(model: model)
-                .frame(minWidth: 640, minHeight: 480)
+                .frame(minWidth: 640, minHeight: 680)
         }
-        .defaultSize(width: 760, height: 580)
+        .defaultSize(width: 780, height: 720)
 
         MenuBarExtra("Loopscape", systemImage: "photo.on.rectangle.angled") {
+            Label(model.playbackState.title, systemImage: model.playbackState.symbol)
+            Divider()
             Button("Choose GIF…") { model.chooseGIF() }
             Button(model.isRunning ? "Pause Wallpaper" : "Resume Wallpaper") { model.togglePlayback() }
                 .disabled(model.gifURL == nil)
             Button("Remove Wallpaper") { model.remove() }
+                .disabled(model.gifURL == nil)
             Divider()
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }
@@ -26,6 +29,15 @@ struct LoopscapeApp: App {
 struct ContentView: View {
     @ObservedObject var model: WallpaperModel
     @State private var isDropTargeted = false
+
+    private var statusColor: Color {
+        switch model.playbackState {
+        case .ready: return .secondary
+        case .playing: return .teal
+        case .paused: return .orange
+        case .sleeping: return .indigo
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -47,12 +59,19 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Label(model.playbackState.title, systemImage: model.playbackState.symbol)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(statusColor)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(statusColor.opacity(0.12), in: Capsule())
+                    .accessibilityLabel("Wallpaper status: \(model.playbackState.title)")
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 20)
                     .fill(.background.opacity(0.7))
                 if let url = model.gifURL {
-                    GIFView(url: url, mode: model.mode, playing: model.isRunning)
+                    GIFView(url: url, mode: model.mode, playing: model.isPlaying)
                         .clipShape(RoundedRectangle(cornerRadius: 20))
                 } else {
                     VStack(spacing: 14) {
@@ -103,24 +122,62 @@ struct ContentView: View {
                 }
                 return true
             }
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(model.gifDisplayName ?? "No GIF selected").font(.headline).lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(model.gifDisplayName ?? "No GIF selected")
-                    Text(model.status).font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    Image(systemName: "photo")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(model.gifDisplayName ?? "No GIF selected")
+                            .font(.headline)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(model.gifDisplayName ?? "No GIF selected")
+                        Text(model.status)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer()
-                Picker("Scale", selection: $model.mode) {
-                    Text("Fill").tag(ScaleMode.fill)
-                    Text("Fit").tag(ScaleMode.fit)
-                }.pickerStyle(.segmented).frame(width: 130)
-                Button("Choose…", action: model.chooseGIF)
-                Button(model.isRunning ? "Pause" : "Set Wallpaper", action: model.togglePlayback)
-                    .buttonStyle(.borderedProminent).tint(.mint).disabled(model.gifURL == nil)
+                Divider()
+                HStack(spacing: 10) {
+                    Picker("Scale", selection: $model.mode) {
+                        Text("Fill").tag(ScaleMode.fill)
+                        Text("Fit").tag(ScaleMode.fit)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 120)
+                    .disabled(model.gifURL == nil)
+                    .help("Fill crops to cover the screen. Fit shows the whole GIF with black borders.")
+                    Spacer(minLength: 0)
+                    Button(action: model.chooseGIF) {
+                        Label("Choose GIF…", systemImage: "folder")
+                    }
+                    .keyboardShortcut("o", modifiers: .command)
+                    .help("Import a GIF (⌘O)")
+                    Button(action: model.remove) {
+                        Label("Remove", systemImage: "trash")
+                    }
+                    .disabled(model.gifURL == nil)
+                    .help("Restore your desktop and remove the imported GIF copy.")
+                    Button(action: model.togglePlayback) {
+                        Label(model.isRunning ? "Pause" : "Resume", systemImage: model.isRunning ? "pause.fill" : "play.fill")
+                            .frame(minWidth: 76)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.teal)
+                    .disabled(model.gifURL == nil)
+                    .help(model.isRunning ? "Pause playback and restore your desktop." : "Play your GIF on all connected displays.")
+                }
+                .controlSize(.large)
             }
-            Text("Runs on all connected displays • Pauses while your Mac sleeps • Quit to restore your desktop")
-                .font(.caption).foregroundStyle(.secondary)
+            .padding(16)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            Label("Sleep pauses playback automatically. Quit restores your desktop.", systemImage: "moon")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .padding(28)
         .background {
