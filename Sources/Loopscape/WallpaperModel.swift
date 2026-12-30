@@ -7,6 +7,9 @@ enum ScaleMode: String { case fill, fit }
 
 @MainActor
 final class WallpaperModel: ObservableObject {
+    @Published private(set) var wallpapers: [SavedWallpaper] = []
+    private var libraryLoaded = true
+    private var library: WallpaperLibrary { WallpaperLibrary(directory: storage) }
     @Published private(set) var gifURL: URL?
     @Published private(set) var gifDisplayName: String?
     @Published private(set) var isRunning = false
@@ -38,6 +41,20 @@ final class WallpaperModel: ObservableObject {
                 gifURL = url
                 gifDisplayName = UserDefaults.standard.string(forKey: "gifDisplayName") ?? name
             }
+        }
+        do {
+            wallpapers = try library.load()
+            // Adopt the existing saved GIF without moving or deleting its copy.
+            if let url = gifURL, !wallpapers.contains(where: { $0.filename == url.lastPathComponent }) {
+                let item = SavedWallpaper(id: UUID(), filename: url.lastPathComponent,
+                                          displayName: gifDisplayName ?? url.lastPathComponent, importedAt: Date())
+                let updated = [item] + wallpapers
+                try library.save(updated)
+                wallpapers = updated
+            }
+        } catch {
+            libraryLoaded = false
+            self.error = "Couldn’t load the wallpaper library: " + error.localizedDescription
         }
         let center = NSWorkspace.shared.notificationCenter
         observers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
@@ -74,19 +91,12 @@ final class WallpaperModel: ObservableObject {
             return
         }
         do {
-            try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
-            let destination = storage.appendingPathComponent(UUID().uuidString + ".gif")
-            try FileManager.default.copyItem(at: url, to: destination)
-            let previous = gifURL
-            gifURL = destination
-            gifDisplayName = url.lastPathComponent
-            UserDefaults.standard.set(gifDisplayName, forKey: "gifDisplayName")
-            UserDefaults.standard.set(destination.lastPathComponent, forKey: "gifName")
-            isRunning = true
-            refreshWindows()
-            if let previous, previous.deletingLastPathComponent() == storage {
-                try? FileManager.default.removeItem(at: previous)
+            guard libraryLoaded else {
+                error = "The library could not be loaded. Restart the app before importing more GIFs."
+                return
             }
+            wallpapers = try library.adding(url, to: wallpapers)
+            if let item = wallpapers.first { select(item) }
         } catch { self.error = error.localizedDescription }
     }
 
@@ -97,14 +107,38 @@ final class WallpaperModel: ObservableObject {
     }
 
     func remove() {
-        let previous = gifURL
         isRunning = false
         gifURL = nil
         gifDisplayName = nil
         UserDefaults.standard.removeObject(forKey: "gifDisplayName")
         UserDefaults.standard.removeObject(forKey: "gifName")
         refreshWindows()
-        if let previous { try? FileManager.default.removeItem(at: previous) }
+    }
+
+    func isSelected(_ item: SavedWallpaper) -> Bool {
+        gifURL == library.url(for: item)
+    }
+
+    func select(_ item: SavedWallpaper) {
+        let url = library.url(for: item)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            error = "This saved GIF is missing. Delete its library entry and import it again."
+            return
+        }
+        gifURL = url
+        gifDisplayName = item.displayName
+        UserDefaults.standard.set(item.filename, forKey: "gifName")
+        UserDefaults.standard.set(item.displayName, forKey: "gifDisplayName")
+        isRunning = true
+        refreshWindows()
+    }
+
+    func delete(_ item: SavedWallpaper) {
+        do {
+            let updated = try library.deleting(item, from: wallpapers)
+            if isSelected(item) { remove() }
+            wallpapers = updated
+        } catch { self.error = error.localizedDescription }
     }
 
     private func suspend(_ value: Bool) {
