@@ -36,9 +36,21 @@ Every import is kept in your local library. Open **Library** beside the status b
 
 The library index is stored atomically in `library.json` alongside the copies. A damaged index is reported rather than silently replaced; back up this folder before making manual changes.
 
+## Launch at login
+
+Open **Loopscape → Settings…** (⌘,) or **Settings…** in the menu bar menu. Turn on **Launch Loopscape at login** to register the app with macOS. It is off until you opt in. If macOS requires approval, follow **Open Login Items in System Settings**; the toggle only shows on once macOS reports the item enabled. Pending requests can be cancelled, and turning the setting off unregisters the app.
+
+Build the app first, quit any running copy, and put `build/Loopscape.app` in a stable location such as `/Applications` or `~/Applications` before enabling this. Use that installed copy consistently; moving or replacing it may require enabling the setting again. Running the command-line executable or an Xcode executable without an app bundle disables the toggle.
+
+Login opens Loopscape with your last wallpaper selected but paused. Press Resume to start playback. The app does not change your login items merely by opening Settings. Status refreshes when you return from System Settings, and registration failures are displayed inline.
+
+This uses Apple's [SMAppService.mainApp](https://developer.apple.com/documentation/servicemanagement/smappservice/mainapp), available on macOS 13 and later, with no helper executable or custom LaunchAgent.
+
+Manual verification on an installed app: enable the setting; approve if prompted; check macOS Login Items; quit and log out/in to verify launch; disable and verify it is removed. Also change approval externally and reopen Settings to check status refresh. Actual login, system approval, and signing behavior must be checked on your Mac; automated tests use a mock service and do not register a real login item.
+
 ## Limits and manual checks
 
-Large GIFs can use substantial memory and CPU, especially across multiple monitors. Start with a small, screen-sized GIF. This version does not include video playback, launch at login, per-monitor selection, or a dedicated screen-lock observer.
+Large GIFs can use substantial memory and CPU, especially across multiple monitors. Start with a small, screen-sized GIF. This version does not include video playback, per-monitor selection, or a dedicated screen-lock observer.
 
 Before a release, check on a Mac: import and drag/drop a GIF; reject a static image; compare Fill and Fit; confirm desktop icons remain clickable; pause/resume; sleep/wake; connect/disconnect a monitor; switch Spaces; quit and reopen; import multiple GIFs; search the library; clear and reselect; cancel/confirm deletion of active and inactive entries. Full-screen apps and desktop window layering can behave differently across macOS releases and need hands-on verification.
 
