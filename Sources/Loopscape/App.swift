@@ -18,7 +18,7 @@ struct LoopscapeApp: App {
             Button("Choose GIF…") { model.chooseGIF() }
             Button(model.isRunning ? "Pause Wallpaper" : "Resume Wallpaper") { model.togglePlayback() }
                 .disabled(model.gifURL == nil)
-            Button("Remove Wallpaper") { model.remove() }
+            Button("Clear Wallpaper") { model.remove() }
                 .disabled(model.gifURL == nil)
             Divider()
             Button("Quit") { NSApplication.shared.terminate(nil) }
@@ -29,6 +29,7 @@ struct LoopscapeApp: App {
 struct ContentView: View {
     @ObservedObject var model: WallpaperModel
     @State private var isDropTargeted = false
+    @State private var showingLibrary = false
 
     private var statusColor: Color {
         switch model.playbackState {
@@ -59,6 +60,10 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button { showingLibrary = true } label: {
+                    Label("Library", systemImage: "square.grid.2x2")
+                }
+                .help("Browse saved wallpapers")
                 Label(model.playbackState.title, systemImage: model.playbackState.symbol)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(statusColor)
@@ -158,10 +163,10 @@ struct ContentView: View {
                     .keyboardShortcut("o", modifiers: .command)
                     .help("Import a GIF (⌘O)")
                     Button(action: model.remove) {
-                        Label("Remove", systemImage: "trash")
+                        Label("Clear", systemImage: "xmark.circle")
                     }
                     .disabled(model.gifURL == nil)
-                    .help("Restore your desktop and remove the imported GIF copy.")
+                    .help("Restore your desktop. Your GIF stays in the library.")
                     Button(action: model.togglePlayback) {
                         Label(model.isRunning ? "Pause" : "Resume", systemImage: model.isRunning ? "pause.fill" : "play.fill")
                             .frame(minWidth: 76)
@@ -188,7 +193,8 @@ struct ContentView: View {
             )
             .ignoresSafeArea()
         }
-        .alert("Couldn’t open GIF", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
+        .sheet(isPresented: $showingLibrary) { LibraryView(model: model) }
+        .alert("Loopscape needs your attention", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
         } message: { Text(model.error ?? "") }
     }

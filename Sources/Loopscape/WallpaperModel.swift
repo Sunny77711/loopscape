@@ -115,6 +115,8 @@ final class WallpaperModel: ObservableObject {
         refreshWindows()
     }
 
+    func savedURL(for item: SavedWallpaper) -> URL { library.url(for: item) }
+
     func isSelected(_ item: SavedWallpaper) -> Bool {
         gifURL == library.url(for: item)
     }
