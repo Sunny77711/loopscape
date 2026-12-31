@@ -18,7 +18,7 @@ You can also open `Package.swift` in Xcode and run the executable target.
 - Choose or drop an animated GIF; importing starts playback.
 - Show the original GIF filename, including after reopening the app; hover to see long filenames.
 - Preview the animation and switch between Fill and Fit.
-- See Ready, Playing, Paused, or Sleeping status in the window and menu bar.
+- See Ready, Playing, Paused, Sleeping, or On battery status in the window and menu bar.
 - Choose a GIF with ⌘O, adjust Fill/Fit, pause/resume, or clear the active wallpaper from the main window.
 - Pause, resume, choose, or clear the wallpaper from the menu bar.
 - Pause restores your normal wallpaper. Quit closes every wallpaper window.
@@ -47,6 +47,16 @@ Login opens Loopscape with your last wallpaper selected but paused. Press Resume
 This uses Apple's [SMAppService.mainApp](https://developer.apple.com/documentation/servicemanagement/smappservice/mainapp), available on macOS 13 and later, with no helper executable or custom LaunchAgent.
 
 Manual verification on an installed app: enable the setting; approve if prompted; check macOS Login Items; quit and log out/in to verify launch; disable and verify it is removed. Also change approval externally and reopen Settings to check status refresh. Actual login, system approval, and signing behavior must be checked on your Mac; automated tests use a mock service and do not register a real login item.
+
+## Pause on battery power
+
+In **Settings → Energy**, turn on **Pause on battery power**. The preference is off by default and saved across launches. While on battery, requested playback shows **On battery**, closes wallpaper windows to restore your normal desktop, and stops the preview animation. Connecting external power resumes requested playback automatically. Importing or selecting a wallpaper on battery respects the same setting.
+
+Manual Pause takes precedence: reconnecting power won’t restart a manually paused wallpaper. Clear stays cleared. Turning the preference off allows requested playback immediately, unless your Mac/displays are sleeping. Sleep continues to take precedence over battery suspension.
+
+Power changes are observed with Apple's [IOPS power-source notifications](https://developer.apple.com/documentation/iokit/1523868-iopsnotificationcreaterunloopsou), without polling. Settings shows the current source. If macOS cannot identify it, playback follows your manual controls rather than assuming battery operation. Desktop Macs on external power continue normally.
+
+Manual check on a MacBook: play a GIF, enable the setting, unplug and verify **On battery** plus a stopped preview and restored desktop; reconnect and verify playback resumes. Repeat after manually pausing, clearing, selecting another GIF, toggling the preference on battery, and sleeping/waking. Restart to verify the preference persists. Automated tests cover the policy; cable changes and actual power notifications still need hardware verification.
 
 ## Limits and manual checks
 
