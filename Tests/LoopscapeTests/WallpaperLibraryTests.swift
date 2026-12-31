@@ -118,4 +118,19 @@ final class WallpaperLibraryTests: XCTestCase {
         }
     }
 
+    func testFailedDeletionManifestWritePreservesMediaAndRecoverableIndex() throws {
+        try withLibrary { library, source in
+            let items = try library.adding(source, to: [])
+            let manifest = library.directory.appendingPathComponent("library.json")
+            let backup = library.directory.appendingPathComponent("library.backup.json")
+            try FileManager.default.moveItem(at: manifest, to: backup)
+            try FileManager.default.createDirectory(at: manifest, withIntermediateDirectories: true)
+            XCTAssertThrowsError(try library.deleting(items[0], from: items))
+            XCTAssertEqual(try Data(contentsOf: library.url(for: items[0])), try Data(contentsOf: source))
+            try FileManager.default.removeItem(at: manifest)
+            try FileManager.default.moveItem(at: backup, to: manifest)
+            XCTAssertEqual(try library.load(), items)
+        }
+    }
+
 }
