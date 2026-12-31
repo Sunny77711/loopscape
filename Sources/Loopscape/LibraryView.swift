@@ -26,13 +26,21 @@ struct LibraryView: View {
             if let error = model.error {
                 Text(error).font(.callout).foregroundStyle(.red)
             }
-            TextField("Search filenames", text: $search).textFieldStyle(.roundedBorder)
+            HStack {
+                TextField("Search filenames", text: $search).textFieldStyle(.roundedBorder)
+                if !search.isEmpty {
+                    Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear filename search")
+                        .help("Show all saved wallpapers")
+                }
+            }
             if filtered.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "square.grid.2x2").font(.largeTitle).foregroundStyle(.teal)
-                    Text(search.isEmpty ? "Your library starts with a wallpaper" : "No matching wallpapers")
+                    Text(search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Your library starts with a wallpaper" : "No matching wallpapers")
                         .font(.headline)
-                    Text(search.isEmpty ? "Import GIFs or videos from the main window. They’ll stay here for next time." : "Try another filename.")
+                    Text(search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Import GIFs or videos from the main window. They’ll stay here for next time." : "Try another filename.")
                         .foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
