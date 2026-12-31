@@ -55,4 +55,16 @@ final class WallpaperLibraryTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: url), data)
         }
     }
+    func testUnsafeManifestFilenamesAreRejected() throws {
+        try withLibrary { library, _ in
+            for filename in ["../outside.gif", "/tmp/outside.gif", "nested/loop.gif", "", "library.json", "a\\b.gif"] {
+                let item = SavedWallpaper(id: UUID(), filename: filename, displayName: "Loop", importedAt: Date())
+                XCTAssertThrowsError(try library.save([item]), filename)
+                try FileManager.default.createDirectory(at: library.directory, withIntermediateDirectories: true)
+                try JSONEncoder().encode([item]).write(to: library.directory.appendingPathComponent("library.json"))
+                XCTAssertThrowsError(try library.load(), filename)
+            }
+        }
+    }
+
 }

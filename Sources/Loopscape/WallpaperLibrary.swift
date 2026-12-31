@@ -13,9 +13,26 @@ struct WallpaperLibrary {
     let directory: URL
     private var manifest: URL { directory.appendingPathComponent("library.json") }
 
+    enum LibraryError: LocalizedError {
+        case invalidFilename
+        var errorDescription: String? { "The library contains an invalid stored filename." }
+    }
+
+    private func validate(_ items: [SavedWallpaper]) throws {
+        for item in items {
+            guard !item.filename.isEmpty, item.filename != ".", item.filename != "..",
+                  !item.filename.contains("/"), !item.filename.contains("\\"),
+                  !item.filename.contains("\0"), item.kind != nil else {
+                throw LibraryError.invalidFilename
+            }
+        }
+    }
+
     func load() throws -> [SavedWallpaper] {
         guard FileManager.default.fileExists(atPath: manifest.path) else { return [] }
-        return try JSONDecoder().decode([SavedWallpaper].self, from: Data(contentsOf: manifest))
+        let items = try JSONDecoder().decode([SavedWallpaper].self, from: Data(contentsOf: manifest))
+        try validate(items)
+        return items
     }
 
     func url(for item: SavedWallpaper) -> URL {
@@ -23,6 +40,7 @@ struct WallpaperLibrary {
     }
 
     func save(_ items: [SavedWallpaper]) throws {
+        try validate(items)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try JSONEncoder().encode(items).write(to: manifest, options: .atomic)
     }
