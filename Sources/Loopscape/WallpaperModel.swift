@@ -18,6 +18,7 @@ final class WallpaperModel: ObservableObject {
     @Published private(set) var powerSource: PowerSource = .unknown
     @Published var pauseOnBattery = false {
         didSet {
+            guard oldValue != pauseOnBattery else { return }
             UserDefaults.standard.set(pauseOnBattery, forKey: "pauseOnBattery")
             refreshWindows()
         }
@@ -25,6 +26,7 @@ final class WallpaperModel: ObservableObject {
     private var powerMonitor: PowerSourceMonitor?
     @Published var mode: ScaleMode = .fill {
         didSet {
+            guard oldValue != mode else { return }
             UserDefaults.standard.set(mode.rawValue, forKey: "scaleMode")
             refreshWindows()
         }
