@@ -87,4 +87,16 @@ final class WallpaperLibraryTests: XCTestCase {
         }
     }
 
+    func testDeletionUsesStoredEntryInsteadOfCallerFilename() throws {
+        try withLibrary { library, source in
+            let items = try library.adding(source, to: [])
+            let forged = SavedWallpaper(id: items[0].id, filename: "../My favorite loop.gif", displayName: "Forged", importedAt: Date())
+            XCTAssertEqual(try library.deleting(forged, from: items), [])
+            XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: library.url(for: items[0]).path))
+            let unknown = SavedWallpaper(id: UUID(), filename: "unknown.gif", displayName: "Unknown", importedAt: Date())
+            XCTAssertEqual(try library.deleting(unknown, from: []), [])
+        }
+    }
+
 }

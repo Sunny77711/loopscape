@@ -75,10 +75,12 @@ struct WallpaperLibrary {
     }
 
     func deleting(_ item: SavedWallpaper, from items: [SavedWallpaper]) throws -> [SavedWallpaper] {
-        let updated = items.filter { $0.id != item.id }
+        try validate(items)
+        guard let stored = items.first(where: { $0.id == item.id }) else { return items }
+        let updated = items.filter { $0.id != stored.id }
         // Persist first: a failed manifest write must not erase a library entry's file.
         try save(updated)
-        try? FileManager.default.removeItem(at: url(for: item))
+        try? FileManager.default.removeItem(at: url(for: stored))
         return updated
     }
 }
