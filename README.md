@@ -1,6 +1,6 @@
 # Loopscape
 
-A small native macOS app built with SwiftUI and AppKit. Drop in an animated GIF to loop it behind your desktop icons, across connected displays.
+A small native macOS app built with SwiftUI and AppKit. Drop in an animated GIF or local video to loop it behind your desktop icons, across connected displays.
 
 ## Run
 
@@ -15,26 +15,36 @@ You can also open `Package.swift` in Xcode and run the executable target.
 
 ## Features
 
-- Choose or drop an animated GIF; importing starts playback.
-- Show the original GIF filename, including after reopening the app; hover to see long filenames.
+- Choose or drop an animated GIF, MP4, MOV, or M4V; importing starts playback.
+- Show the original filename, including after reopening the app; hover to see long filenames.
 - Preview the animation and switch between Fill and Fit.
 - See Ready, Playing, Paused, Sleeping, or On battery status in the window and menu bar.
-- Choose a GIF with ⌘O, adjust Fill/Fit, pause/resume, or clear the active wallpaper from the main window.
+- Choose a wallpaper with ⌘O, adjust Fill/Fit, pause/resume, or clear the active wallpaper from the main window.
 - Pause, resume, choose, or clear the wallpaper from the menu bar.
 - Pause restores your normal wallpaper. Quit closes every wallpaper window.
 - Playback suspends when the system or displays sleep and resumes on wake.
 - Display changes rebuild the wallpaper windows automatically.
-- The imported GIF and scaling preference are remembered. Reopening the app starts paused; press Resume to play it again.
+- The selected wallpaper and scaling preference are remembered. Reopening the app starts paused; press Resume to play it again.
 
-GIFs are copied into `~/Library/Application Support/Loopscape`, so moving the original doesn't break playback. Copies use unique internal filenames to avoid collisions; the original name is saved separately for display. GIFs imported before filename support need to be imported again to show their original names. No network services or third-party dependencies are used.
+Imported media is copied into `~/Library/Application Support/Loopscape`, so moving the original doesn't break playback. Copies use unique internal filenames to avoid collisions; the original name is saved separately for display. GIFs imported before filename support need to be imported again to show their original names. No network services or third-party dependencies are used.
 
 ## Wallpaper library
 
-Every import is kept in your local library. Open **Library** beside the status badge to browse static thumbnails, search by filename, and click a wallpaper to play it. Entries are shown newest first. Importing two GIFs with the same name keeps separate copies.
+Every import is kept in your local library. Open **Library** beside the status badge to browse static thumbnails, search by filename, and click a wallpaper to play it. Entries are shown newest first. Importing two files with the same name keeps separate copies.
 
-**Clear** restores your normal desktop and keeps the GIF in the library. The trash button in the library permanently deletes Loopscape’s copy after confirmation; the original source file stays untouched. Deleting the active wallpaper also clears the desktop. Your previously saved GIF is added to the library automatically on first launch.
+**Clear** restores your normal desktop and keeps the wallpaper in the library. The trash button in the library permanently deletes Loopscape’s copy after confirmation; the original source file stays untouched. Deleting the active wallpaper also clears the desktop. Your previously saved wallpaper is added to the library automatically on first launch.
 
 The library index is stored atomically in `library.json` alongside the copies. A damaged index is reported rather than silently replaced; back up this folder before making manual changes.
+
+## Looping video wallpapers
+
+Choose a local **MP4, MOV, or M4V** file with **Choose Wallpaper…**, ⌘O, or drag/drop. macOS must be able to decode its codec; the container extension alone doesn’t guarantee compatibility. Audio-only, unplayable, protected, and zero-duration videos are rejected before copying. Imports run asynchronously, show progress text, and preserve the previous wallpaper if validation fails.
+
+Videos loop using [AVPlayerLooper](https://developer.apple.com/documentation/avfoundation/avplayerlooper) and are always muted. Fill crops to cover the screen; Fit preserves the whole image with black borders. Manual pause, battery suspension, sleep, Clear, and Quit apply to videos too. Library video thumbnails are static and marked VIDEO, and existing GIF libraries remain compatible. GIFs and videos keep separate unique filenames with their original extensions.
+
+Desktop displays and the preview use independent players, so their loop positions aren’t synchronized. Pausing the preview preserves its frame, while desktop windows are removed; resuming desktop playback starts a new loop. Exact loop appearance depends on how the clip was edited. Prefer short, screen-sized H.264/HEVC clips rather than very high-resolution files.
+
+Manual video checks: import and drop a short MP4/MOV/M4V; watch several loop boundaries; compare Fill/Fit with portrait video; verify audio stays muted; pause/resume; switch saved GIF/video entries; clear; delete; restart; test battery and sleep transitions; confirm no playback remains after Quit. Automated tests create a silent clip locally and check decoding, persistence, player muting and teardown; visible loop boundaries and multi-display behavior still need hands-on verification.
 
 ## Launch at login
 
@@ -60,7 +70,7 @@ Manual check on a MacBook: play a GIF, enable the setting, unplug and verify **O
 
 ## Limits and manual checks
 
-Large GIFs can use substantial memory and CPU, especially across multiple monitors. Start with a small, screen-sized GIF. This version does not include video playback, per-monitor selection, or a dedicated screen-lock observer.
+Large GIFs and videos can use substantial memory, CPU, and GPU resources, especially across multiple monitors. Start with a small, screen-sized GIF. This version does not include per-monitor selection, or a dedicated screen-lock observer.
 
 Before a release, check on a Mac: import and drag/drop a GIF; reject a static image; compare Fill and Fit; confirm desktop icons remain clickable; pause/resume; sleep/wake; connect/disconnect a monitor; switch Spaces; quit and reopen; import multiple GIFs; search the library; clear and reselect; cancel/confirm deletion of active and inactive entries. Full-screen apps and desktop window layering can behave differently across macOS releases and need hands-on verification.
 

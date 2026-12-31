@@ -89,6 +89,7 @@ final class WallpaperModel: ObservableObject {
     }
 
     func chooseMedia() {
+        guard !isImporting else { return }
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.gif, .mpeg4Movie, .quickTimeMovie, UTType(filenameExtension: "m4v") ?? .movie]
@@ -102,6 +103,7 @@ final class WallpaperModel: ObservableObject {
     func importMedia(_ url: URL) async {
         guard !isImporting else { return }
         isImporting = true
+        error = nil
         defer { isImporting = false }
         do {
             try await WallpaperMedia.validate(url)
