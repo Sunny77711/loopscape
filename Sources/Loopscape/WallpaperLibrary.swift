@@ -14,11 +14,20 @@ struct WallpaperLibrary {
     private var manifest: URL { directory.appendingPathComponent("library.json") }
 
     enum LibraryError: LocalizedError {
-        case invalidFilename
-        var errorDescription: String? { "The library contains an invalid stored filename." }
+        case invalidFilename, duplicateEntry
+        var errorDescription: String? {
+            switch self {
+            case .invalidFilename: return "The library contains an invalid stored filename."
+            case .duplicateEntry: return "The library contains duplicate wallpaper entries."
+            }
+        }
     }
 
     private func validate(_ items: [SavedWallpaper]) throws {
+        guard Set(items.map(\.id)).count == items.count,
+              Set(items.map { $0.filename.lowercased() }).count == items.count else {
+            throw LibraryError.duplicateEntry
+        }
         for item in items {
             guard !item.filename.isEmpty, item.filename != ".", item.filename != "..",
                   !item.filename.contains("/"), !item.filename.contains("\\"),

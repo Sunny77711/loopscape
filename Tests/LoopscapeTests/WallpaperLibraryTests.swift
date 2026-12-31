@@ -67,4 +67,15 @@ final class WallpaperLibraryTests: XCTestCase {
         }
     }
 
+    func testDuplicateIdentitiesAndCopyNamesAreRejected() throws {
+        try withLibrary { library, source in
+            let item = try XCTUnwrap(try library.adding(source, to: []).first)
+            let sameID = SavedWallpaper(id: item.id, filename: "other.gif", displayName: "Other", importedAt: Date())
+            let sameCopy = SavedWallpaper(id: UUID(), filename: item.filename.uppercased(), displayName: "Other", importedAt: Date())
+            XCTAssertThrowsError(try library.save([item, sameID]))
+            XCTAssertThrowsError(try library.save([item, sameCopy]))
+            XCTAssertEqual(try library.load(), [item])
+        }
+    }
+
 }
