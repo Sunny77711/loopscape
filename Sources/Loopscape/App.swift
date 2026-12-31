@@ -21,6 +21,7 @@ struct LoopscapeApp: App {
             Label(model.playbackState.title, systemImage: model.playbackState.symbol)
             Divider()
             Button("Choose Wallpaper…") { model.chooseMedia() }
+                .disabled(model.isImporting)
             Button(model.isRunning ? "Pause Wallpaper" : "Resume Wallpaper") { model.togglePlayback() }
                 .disabled(model.mediaURL == nil)
             Button("Clear Wallpaper") { model.remove() }
@@ -110,6 +111,7 @@ struct ContentView: View {
                         }
                         Button("Choose Wallpaper…", action: model.chooseMedia)
                             .buttonStyle(.borderedProminent)
+                            .disabled(model.isImporting)
                             .tint(.teal)
                             .controlSize(.large)
                     }
@@ -155,6 +157,10 @@ struct ContentView: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .help(model.mediaDisplayName ?? "No wallpaper selected")
+                        if model.isImporting {
+                            ProgressView().controlSize(.small)
+                                .accessibilityLabel("Importing wallpaper")
+                        }
                         Text(model.isImporting ? "Checking and importing wallpaper…" : model.status)
                             .font(.caption)
                             .foregroundStyle(.secondary)
