@@ -5,6 +5,7 @@ struct SavedWallpaper: Codable, Identifiable, Equatable {
     let filename: String
     let displayName: String
     let importedAt: Date
+    var kind: WallpaperMedia? { WallpaperMedia.kind(for: URL(fileURLWithPath: filename)) }
 }
 
 /// Owns only imported copies; the user's source files are never modified.
@@ -28,8 +29,9 @@ struct WallpaperLibrary {
 
     func adding(_ source: URL, to items: [SavedWallpaper]) throws -> [SavedWallpaper] {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard WallpaperMedia.kind(for: source) != nil else { throw WallpaperMedia.ImportError.unsupported }
         let id = UUID()
-        let item = SavedWallpaper(id: id, filename: id.uuidString + ".gif",
+        let item = SavedWallpaper(id: id, filename: id.uuidString + "." + source.pathExtension.lowercased(),
                                   displayName: source.lastPathComponent, importedAt: Date())
         try FileManager.default.copyItem(at: source, to: url(for: item))
         do {
