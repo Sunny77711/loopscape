@@ -16,6 +16,12 @@ struct GIFView: NSViewRepresentable {
         return view
     }
 
+    static func dismantleNSView(_ view: AnimatedImageView, coordinator: ()) {
+        view.animates = false
+        view.image = nil
+        view.source = nil
+    }
+
     func updateNSView(_ view: AnimatedImageView, context: Context) {
         if view.source != url {
             view.source = url
