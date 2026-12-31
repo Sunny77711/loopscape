@@ -32,7 +32,7 @@ enum PlaybackState {
 
     var detail: String {
         switch self {
-        case .ready: return "Choose a GIF to get started."
+        case .ready: return "Choose a GIF or video to get started."
         case .playing: return "Playing on all connected displays."
         case .paused: return "Your desktop is restored. Resume whenever you like."
         case .sleeping: return "Playback will resume after wake when your power settings allow it."

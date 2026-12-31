@@ -20,11 +20,11 @@ struct LoopscapeApp: App {
         MenuBarExtra("Loopscape", systemImage: "photo.on.rectangle.angled") {
             Label(model.playbackState.title, systemImage: model.playbackState.symbol)
             Divider()
-            Button("Choose GIF…") { model.chooseGIF() }
+            Button("Choose Wallpaper…") { model.chooseMedia() }
             Button(model.isRunning ? "Pause Wallpaper" : "Resume Wallpaper") { model.togglePlayback() }
-                .disabled(model.gifURL == nil)
+                .disabled(model.mediaURL == nil)
             Button("Clear Wallpaper") { model.remove() }
-                .disabled(model.gifURL == nil)
+                .disabled(model.mediaURL == nil)
             Divider()
             if #available(macOS 14.0, *) {
                 SettingsLink { Text("Settings…") }
@@ -91,8 +91,8 @@ struct ContentView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 20)
                     .fill(.background.opacity(0.7))
-                if let url = model.gifURL {
-                    GIFView(url: url, mode: model.mode, playing: model.isPlaying)
+                if let url = model.mediaURL {
+                    WallpaperView(url: url, mode: model.mode, playing: model.isPlaying)
                         .clipShape(RoundedRectangle(cornerRadius: 20))
                 } else {
                     VStack(spacing: 14) {
@@ -105,10 +105,10 @@ struct ContentView: View {
                         VStack(spacing: 6) {
                             Text("Your desktop, in motion")
                                 .font(.title2.weight(.semibold))
-                            Text("Drop an animated GIF here to make it yours.")
+                            Text("Drop a GIF or video here to make it yours.")
                                 .foregroundStyle(.secondary)
                         }
-                        Button("Choose GIF…", action: model.chooseGIF)
+                        Button("Choose Wallpaper…", action: model.chooseMedia)
                             .buttonStyle(.borderedProminent)
                             .tint(.teal)
                             .controlSize(.large)
@@ -119,7 +119,7 @@ struct ContentView: View {
                     RoundedRectangle(cornerRadius: 20)
                         .fill(.teal.opacity(0.18))
                         .overlay {
-                            Label("Drop your GIF to play", systemImage: "arrow.down.doc")
+                            Label("Drop your wallpaper to play", systemImage: "arrow.down.doc")
                                 .font(.headline)
                                 .padding(16)
                                 .background(.regularMaterial, in: Capsule())
@@ -132,14 +132,14 @@ struct ContentView: View {
                 RoundedRectangle(cornerRadius: 20)
                     .strokeBorder(isDropTargeted ? Color.teal : Color.primary.opacity(0.1),
                                   style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1,
-                                                     dash: model.gifURL == nil ? [7, 5] : []))
+                                                     dash: model.mediaURL == nil ? [7, 5] : []))
                     .allowsHitTesting(false)
             }
             .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-                guard let provider = providers.first else { return false }
+                guard !model.isImporting, let provider = providers.first else { return false }
                 _ = provider.loadObject(ofClass: URL.self) { url, _ in
                     guard let url else { return }
-                    Task { @MainActor in model.importGIF(url) }
+                    Task { @MainActor in await model.importMedia(url) }
                 }
                 return true
             }
@@ -150,12 +150,12 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(model.gifDisplayName ?? "No GIF selected")
+                        Text(model.mediaDisplayName ?? "No wallpaper selected")
                             .font(.headline)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                            .help(model.gifDisplayName ?? "No GIF selected")
-                        Text(model.status)
+                            .help(model.mediaDisplayName ?? "No wallpaper selected")
+                        Text(model.isImporting ? "Checking and importing wallpaper…" : model.status)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -170,27 +170,28 @@ struct ContentView: View {
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 120)
-                    .disabled(model.gifURL == nil)
-                    .help("Fill crops to cover the screen. Fit shows the whole GIF with black borders.")
+                    .disabled(model.mediaURL == nil)
+                    .help("Fill crops to cover the screen. Fit shows the whole wallpaper with black borders.")
                     Spacer(minLength: 0)
-                    Button(action: model.chooseGIF) {
-                        Label("Choose GIF…", systemImage: "folder")
+                    Button(action: model.chooseMedia) {
+                        Label("Choose…", systemImage: "folder")
                     }
                     .keyboardShortcut("o", modifiers: .command)
-                    .help("Import a GIF (⌘O)")
+                    .help("Import a GIF or video (⌘O)")
+                    .disabled(model.isImporting)
                     Button(action: model.remove) {
                         Label("Clear", systemImage: "xmark.circle")
                     }
-                    .disabled(model.gifURL == nil)
-                    .help("Restore your desktop. Your GIF stays in the library.")
+                    .disabled(model.mediaURL == nil)
+                    .help("Restore your desktop. Your wallpaper stays in the library.")
                     Button(action: model.togglePlayback) {
                         Label(model.isRunning ? "Pause" : "Resume", systemImage: model.isRunning ? "pause.fill" : "play.fill")
                             .frame(minWidth: 76)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.teal)
-                    .disabled(model.gifURL == nil)
-                    .help(model.isRunning ? "Pause playback and restore your desktop." : "Play your GIF on all connected displays.")
+                    .disabled(model.mediaURL == nil)
+                    .help(model.isRunning ? "Pause playback and restore your desktop." : "Play your wallpaper on all connected displays.")
                 }
                 .controlSize(.large)
             }

@@ -10,10 +10,11 @@ final class WallpaperModel: ObservableObject {
     @Published private(set) var wallpapers: [SavedWallpaper] = []
     private var libraryLoaded = true
     private var library: WallpaperLibrary { WallpaperLibrary(directory: storage) }
-    @Published private(set) var gifURL: URL?
-    @Published private(set) var gifDisplayName: String?
+    @Published private(set) var mediaURL: URL?
+    @Published private(set) var mediaDisplayName: String?
     @Published private(set) var isRunning = false
     @Published var error: String?
+    @Published private(set) var isImporting = false
     @Published private(set) var powerSource: PowerSource = .unknown
     @Published var pauseOnBattery = false {
         didSet {
@@ -29,7 +30,7 @@ final class WallpaperModel: ObservableObject {
         }
     }
     var playbackState: PlaybackState {
-        PlaybackState.resolve(hasWallpaper: gifURL != nil, requested: isRunning,
+        PlaybackState.resolve(hasWallpaper: mediaURL != nil, requested: isRunning,
                               sleeping: suspended, pauseOnBattery: pauseOnBattery, power: powerSource)
     }
     var status: String { playbackState.detail }
@@ -46,16 +47,16 @@ final class WallpaperModel: ObservableObject {
         if let name = UserDefaults.standard.string(forKey: "gifName") {
             let url = storage.appendingPathComponent(name)
             if FileManager.default.fileExists(atPath: url.path) {
-                gifURL = url
-                gifDisplayName = UserDefaults.standard.string(forKey: "gifDisplayName") ?? name
+                mediaURL = url
+                mediaDisplayName = UserDefaults.standard.string(forKey: "gifDisplayName") ?? name
             }
         }
         do {
             wallpapers = try library.load()
             // Adopt the existing saved GIF without moving or deleting its copy.
-            if let url = gifURL, !wallpapers.contains(where: { $0.filename == url.lastPathComponent }) {
+            if let url = mediaURL, !wallpapers.contains(where: { $0.filename == url.lastPathComponent }) {
                 let item = SavedWallpaper(id: UUID(), filename: url.lastPathComponent,
-                                          displayName: gifDisplayName ?? url.lastPathComponent, importedAt: Date())
+                                          displayName: mediaDisplayName ?? url.lastPathComponent, importedAt: Date())
                 let updated = [item] + wallpapers
                 try library.save(updated)
                 wallpapers = updated
@@ -87,25 +88,26 @@ final class WallpaperModel: ObservableObject {
         })
     }
 
-    func chooseGIF() {
+    func chooseMedia() {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.gif]
+        panel.allowedContentTypes = [.gif, .mpeg4Movie, .quickTimeMovie, UTType(filenameExtension: "m4v") ?? .movie]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        if panel.runModal() == .OK, let url = panel.url { importGIF(url) }
+        if panel.runModal() == .OK, let url = panel.url {
+            Task { await importMedia(url) }
+        }
     }
 
-    func importGIF(_ url: URL) {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              CGImageSourceGetType(source) as String? == UTType.gif.identifier,
-              CGImageSourceGetCount(source) > 1 else {
-            error = "Choose an animated GIF with at least two frames."
-            return
-        }
+    func importMedia(_ url: URL) async {
+        guard !isImporting else { return }
+        isImporting = true
+        defer { isImporting = false }
         do {
+            try await WallpaperMedia.validate(url)
+            try Task.checkCancellation()
             guard libraryLoaded else {
-                error = "The library could not be loaded. Restart the app before importing more GIFs."
+                error = "The library could not be loaded. Restart the app before importing more wallpapers."
                 return
             }
             wallpapers = try library.adding(url, to: wallpapers)
@@ -114,15 +116,15 @@ final class WallpaperModel: ObservableObject {
     }
 
     func togglePlayback() {
-        guard gifURL != nil else { return }
+        guard mediaURL != nil else { return }
         isRunning.toggle()
         refreshWindows()
     }
 
     func remove() {
         isRunning = false
-        gifURL = nil
-        gifDisplayName = nil
+        mediaURL = nil
+        mediaDisplayName = nil
         UserDefaults.standard.removeObject(forKey: "gifDisplayName")
         UserDefaults.standard.removeObject(forKey: "gifName")
         refreshWindows()
@@ -131,17 +133,17 @@ final class WallpaperModel: ObservableObject {
     func savedURL(for item: SavedWallpaper) -> URL { library.url(for: item) }
 
     func isSelected(_ item: SavedWallpaper) -> Bool {
-        gifURL == library.url(for: item)
+        mediaURL == library.url(for: item)
     }
 
     func select(_ item: SavedWallpaper) {
         let url = library.url(for: item)
         guard FileManager.default.fileExists(atPath: url.path) else {
-            error = "This saved GIF is missing. Delete its library entry and import it again."
+            error = "This saved wallpaper is missing. Delete its library entry and import it again."
             return
         }
-        gifURL = url
-        gifDisplayName = item.displayName
+        mediaURL = url
+        mediaDisplayName = item.displayName
         UserDefaults.standard.set(item.filename, forKey: "gifName")
         UserDefaults.standard.set(item.displayName, forKey: "gifDisplayName")
         isRunning = true
@@ -165,7 +167,7 @@ final class WallpaperModel: ObservableObject {
     private func refreshWindows() {
         windows.forEach { $0.close() }
         windows.removeAll()
-        guard isPlaying, let url = gifURL else { return }
+        guard isPlaying, let url = mediaURL else { return }
         for screen in NSScreen.screens {
             let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
@@ -174,7 +176,7 @@ final class WallpaperModel: ObservableObject {
             window.ignoresMouseEvents = true
             window.hasShadow = false
             window.backgroundColor = .black
-            window.contentView = NSHostingView(rootView: GIFView(url: url, mode: mode, playing: true))
+            window.contentView = NSHostingView(rootView: WallpaperView(url: url, mode: mode, playing: true))
             window.setFrame(screen.frame, display: true)
             window.orderFrontRegardless()
             windows.append(window)
