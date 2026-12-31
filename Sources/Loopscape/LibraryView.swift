@@ -1,5 +1,6 @@
 import SwiftUI
 import ImageIO
+import AVFoundation
 
 struct LibraryView: View {
     @ObservedObject var model: WallpaperModel
@@ -22,13 +23,16 @@ struct LibraryView: View {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
+            if let error = model.error {
+                Text(error).font(.callout).foregroundStyle(.red)
+            }
             TextField("Search filenames", text: $search).textFieldStyle(.roundedBorder)
             if filtered.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "square.grid.2x2").font(.largeTitle).foregroundStyle(.teal)
-                    Text(search.isEmpty ? "Your library starts with a GIF" : "No matching wallpapers")
+                    Text(search.isEmpty ? "Your library starts with a wallpaper" : "No matching wallpapers")
                         .font(.headline)
-                    Text(search.isEmpty ? "Import GIFs from the main window. They’ll stay here for next time." : "Try another filename.")
+                    Text(search.isEmpty ? "Import GIFs or videos from the main window. They’ll stay here for next time." : "Try another filename.")
                         .foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -40,6 +44,11 @@ struct LibraryView: View {
                                     model.select(item)
                                 } label: {
                                     LibraryThumbnail(url: model.savedURL(for: item))
+                                        .overlay(alignment: .bottomLeading) {
+                                            Text(item.kind == .video ? "VIDEO" : "GIF")
+                                                .font(.caption2.bold()).padding(5)
+                                                .background(.regularMaterial, in: Capsule()).padding(6)
+                                        }
                                         .overlay(alignment: .topTrailing) {
                                             if model.isSelected(item) {
                                                 Image(systemName: "checkmark.circle.fill")
@@ -99,13 +108,24 @@ private struct LibraryThumbnail: View {
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .task(id: url) {
-            // Decode only a small first-frame thumbnail; library tiles never animate.
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
-            thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: 320,
-                kCGImageSourceCreateThumbnailWithTransform: true
-            ] as CFDictionary)
+            thumbnail = nil
+            if WallpaperMedia.kind(for: url) == .video {
+                let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+                generator.appliesPreferredTrackTransform = true
+                generator.maximumSize = CGSize(width: 320, height: 200)
+                defer { generator.cancelAllCGImageGeneration() }
+                if let result = try? await generator.image(at: .zero), !Task.isCancelled {
+                    thumbnail = result.image
+                }
+            } else {
+                // Library tiles never animate or play audio.
+                guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
+                thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 320,
+                    kCGImageSourceCreateThumbnailWithTransform: true
+                ] as CFDictionary)
+            }
         }
     }
 }
