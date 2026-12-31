@@ -121,6 +121,8 @@ final class WallpaperModel: ObservableObject {
             }
             wallpapers = try library.adding(url, to: wallpapers)
             if let item = wallpapers.first { select(item) }
+        } catch is CancellationError {
+            // Closing a cancelled import is not a media failure.
         } catch { self.error = error.localizedDescription }
     }
 
