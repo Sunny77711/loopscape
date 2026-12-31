@@ -51,7 +51,9 @@ struct WallpaperLibrary {
     func save(_ items: [SavedWallpaper]) throws {
         try validate(items)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try JSONEncoder().encode(items).write(to: manifest, options: .atomic)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(items).write(to: manifest, options: .atomic)
     }
 
     func adding(_ source: URL, to items: [SavedWallpaper]) throws -> [SavedWallpaper] {
