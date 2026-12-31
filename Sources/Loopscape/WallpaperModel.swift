@@ -14,6 +14,14 @@ final class WallpaperModel: ObservableObject {
     @Published private(set) var gifDisplayName: String?
     @Published private(set) var isRunning = false
     @Published var error: String?
+    @Published private(set) var powerSource: PowerSource = .unknown
+    @Published var pauseOnBattery = false {
+        didSet {
+            UserDefaults.standard.set(pauseOnBattery, forKey: "pauseOnBattery")
+            refreshWindows()
+        }
+    }
+    private var powerMonitor: PowerSourceMonitor?
     @Published var mode: ScaleMode = .fill {
         didSet {
             UserDefaults.standard.set(mode.rawValue, forKey: "scaleMode")
@@ -21,9 +29,8 @@ final class WallpaperModel: ObservableObject {
         }
     }
     var playbackState: PlaybackState {
-        guard gifURL != nil else { return .ready }
-        guard isRunning else { return .paused }
-        return suspended ? .sleeping : .playing
+        PlaybackState.resolve(hasWallpaper: gifURL != nil, requested: isRunning,
+                              sleeping: suspended, pauseOnBattery: pauseOnBattery, power: powerSource)
     }
     var status: String { playbackState.detail }
     var isPlaying: Bool { playbackState == .playing }
@@ -34,6 +41,7 @@ final class WallpaperModel: ObservableObject {
         .appendingPathComponent("Loopscape", isDirectory: true)
 
     init() {
+        pauseOnBattery = UserDefaults.standard.bool(forKey: "pauseOnBattery")
         mode = ScaleMode(rawValue: UserDefaults.standard.string(forKey: "scaleMode") ?? "fill") ?? .fill
         if let name = UserDefaults.standard.string(forKey: "gifName") {
             let url = storage.appendingPathComponent(name)
@@ -55,6 +63,11 @@ final class WallpaperModel: ObservableObject {
         } catch {
             libraryLoaded = false
             self.error = "Couldn’t load the wallpaper library: " + error.localizedDescription
+        }
+        powerMonitor = PowerSourceMonitor { [weak self] power in
+            guard let self, self.powerSource != power else { return }
+            self.powerSource = power
+            self.refreshWindows()
         }
         let center = NSWorkspace.shared.notificationCenter
         observers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
@@ -145,13 +158,14 @@ final class WallpaperModel: ObservableObject {
 
     private func suspend(_ value: Bool) {
         suspended = value
+        if !value { powerMonitor?.refresh() }
         refreshWindows()
     }
 
     private func refreshWindows() {
         windows.forEach { $0.close() }
         windows.removeAll()
-        guard isRunning, !suspended, let url = gifURL else { return }
+        guard isPlaying, let url = gifURL else { return }
         for screen in NSScreen.screens {
             let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false

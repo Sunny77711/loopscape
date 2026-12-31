@@ -52,6 +52,7 @@ struct ContentView: View {
         case .playing: return .teal
         case .paused: return .orange
         case .sleeping: return .indigo
+        case .batteryPaused: return .orange
         }
     }
 
