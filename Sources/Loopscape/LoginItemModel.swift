@@ -56,7 +56,7 @@ final class LoginItemModel: ObservableObject {
                 if service.status != .enabled && service.status != .requiresApproval {
                     try service.register()
                 }
-            } else {
+            } else if service.status != .notRegistered {
                 try await service.unregister()
             }
         } catch { self.error = error.localizedDescription }

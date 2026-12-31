@@ -86,4 +86,15 @@ final class LoginItemModelTests: XCTestCase {
         XCTAssertEqual(service.registerCalls, 0)
         XCTAssertFalse(model.isEnabled)
     }
+    @MainActor func testDisablingAlreadyUnregisteredItemDoesNotCallService() async {
+        let service = MockLoginService()
+        service.failure = NSError(domain: "UnexpectedServiceCall", code: 1)
+        let model = LoginItemModel(service: service, isAppBundle: true)
+        await model.setEnabled(false)
+        XCTAssertEqual(service.unregisterCalls, 0)
+        XCTAssertNil(model.error)
+        XCTAssertFalse(model.isEnabled)
+        XCTAssertFalse(model.isUpdating)
+    }
+
 }
