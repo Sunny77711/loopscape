@@ -55,8 +55,11 @@ struct WallpaperLibrary {
     }
 
     func adding(_ source: URL, to items: [SavedWallpaper]) throws -> [SavedWallpaper] {
+        guard source.isFileURL, WallpaperMedia.kind(for: source) != nil else {
+            throw WallpaperMedia.ImportError.unsupported
+        }
+        try validate(items)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        guard WallpaperMedia.kind(for: source) != nil else { throw WallpaperMedia.ImportError.unsupported }
         let id = UUID()
         let item = SavedWallpaper(id: id, filename: id.uuidString + "." + source.pathExtension.lowercased(),
                                   displayName: source.lastPathComponent, importedAt: Date())

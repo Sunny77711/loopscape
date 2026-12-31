@@ -78,4 +78,13 @@ final class WallpaperLibraryTests: XCTestCase {
         }
     }
 
+    func testUnsupportedImportDoesNotCreateLibrary() throws {
+        try withLibrary { library, _ in
+            for source in [URL(string: "https://example.com/loop.gif")!, URL(fileURLWithPath: "/tmp/image.png")] {
+                XCTAssertThrowsError(try library.adding(source, to: []))
+                XCTAssertFalse(FileManager.default.fileExists(atPath: library.directory.path))
+            }
+        }
+    }
+
 }
