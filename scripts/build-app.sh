@@ -5,7 +5,8 @@ export CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache"
 export SWIFTPM_MODULECACHE_OVERRIDE="$PWD/.build/module-cache"
 swift build -c release --disable-sandbox --cache-path .build/cache
 APP="$PWD/build/Loopscape.app"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp Assets/AppIcon/Loopscape.icns "$APP/Contents/Resources/Loopscape.icns"
 cp .build/release/Loopscape "$APP/Contents/MacOS/Loopscape"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -14,6 +15,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>Loopscape</string>
 <key>CFBundleIdentifier</key><string>local.loopscape.app</string>
 <key>CFBundleName</key><string>Loopscape</string>
+<key>CFBundleIconFile</key><string>Loopscape.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>CFBundleVersion</key><string>1</string>
