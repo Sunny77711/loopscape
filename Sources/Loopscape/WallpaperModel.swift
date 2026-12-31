@@ -38,6 +38,7 @@ final class WallpaperModel: ObservableObject {
     private var windows: [NSWindow] = []
     private var observers: [NSObjectProtocol] = []
     @Published private(set) var suspended = false
+    private var sleepState = SleepState()
     private let storage = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Loopscape", isDirectory: true)
 
@@ -72,16 +73,16 @@ final class WallpaperModel: ObservableObject {
         }
         let center = NSWorkspace.shared.notificationCenter
         observers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.suspend(true) }
+            Task { @MainActor in self?.suspend(true, system: true) }
         })
         observers.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.suspend(false) }
+            Task { @MainActor in self?.suspend(false, system: true) }
         })
         observers.append(center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.suspend(true) }
+            Task { @MainActor in self?.suspend(true, system: false) }
         })
         observers.append(center.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.suspend(false) }
+            Task { @MainActor in self?.suspend(false, system: false) }
         })
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.refreshWindows() }
@@ -160,9 +161,12 @@ final class WallpaperModel: ObservableObject {
         } catch { self.error = error.localizedDescription }
     }
 
-    private func suspend(_ value: Bool) {
-        suspended = value
-        if !value { powerMonitor?.refresh() }
+    private func suspend(_ value: Bool, system: Bool) {
+        if system { sleepState.system = value } else { sleepState.displays = value }
+        let updated = sleepState.isSuspended
+        guard suspended != updated else { return }
+        suspended = updated
+        if !updated { powerMonitor?.refresh() }
         refreshWindows()
     }
 
