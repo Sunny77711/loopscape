@@ -107,4 +107,15 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertFalse(item.matches(search: "ocean"))
     }
 
+    func testDirectoryWithMediaExtensionCannotBeImported() throws {
+        try withLibrary { library, source in
+            let folder = source.deletingLastPathComponent().appendingPathComponent("folder.gif")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data("private file".utf8).write(to: folder.appendingPathComponent("notes.txt"))
+            XCTAssertThrowsError(try library.adding(folder, to: []))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: library.directory.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("notes.txt").path))
+        }
+    }
+
 }

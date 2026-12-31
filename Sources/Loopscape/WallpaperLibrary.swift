@@ -66,6 +66,9 @@ struct WallpaperLibrary {
         guard source.isFileURL, WallpaperMedia.kind(for: source) != nil else {
             throw WallpaperMedia.ImportError.unsupported
         }
+        guard try source.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw WallpaperMedia.ImportError.unsupported
+        }
         try validate(items)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let id = UUID()
