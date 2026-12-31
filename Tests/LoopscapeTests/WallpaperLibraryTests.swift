@@ -99,4 +99,12 @@ final class WallpaperLibraryTests: XCTestCase {
         }
     }
 
+    func testSearchIgnoresWhitespaceCaseAndAccents() throws {
+        let item = SavedWallpaper(id: UUID(), filename: "loop.gif", displayName: "Café Sunrise.gif", importedAt: Date())
+        XCTAssertTrue(item.matches(search: "  CAFE\n"))
+        XCTAssertTrue(item.matches(search: "   "))
+        XCTAssertTrue(item.matches(search: "sunrise"))
+        XCTAssertFalse(item.matches(search: "ocean"))
+    }
+
 }

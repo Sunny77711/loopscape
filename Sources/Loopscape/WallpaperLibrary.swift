@@ -6,6 +6,12 @@ struct SavedWallpaper: Codable, Identifiable, Equatable {
     let displayName: String
     let importedAt: Date
     var kind: WallpaperMedia? { WallpaperMedia.kind(for: URL(fileURLWithPath: filename)) }
+
+    func matches(search: String) -> Bool {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return query.isEmpty || displayName.range(of: query, options: [.caseInsensitive, .diacriticInsensitive],
+                                                  locale: .current) != nil
+    }
 }
 
 /// Owns only imported copies; the user's source files are never modified.

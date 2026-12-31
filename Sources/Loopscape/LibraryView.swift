@@ -9,7 +9,7 @@ struct LibraryView: View {
     @State private var pendingDelete: SavedWallpaper?
 
     private var filtered: [SavedWallpaper] {
-        model.wallpapers.filter { search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search) }
+        model.wallpapers.filter { $0.matches(search: search) }
     }
 
     var body: some View {
