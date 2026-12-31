@@ -67,6 +67,8 @@ struct LibraryView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Play \(item.displayName)")
+                                .accessibilityValue(model.isSelected(item) ? "Selected" : "Not selected")
+                                .help("Play \(item.displayName)")
                                 HStack {
                                     Text(item.displayName).font(.caption.weight(.medium))
                                         .lineLimit(1).truncationMode(.middle).help(item.displayName)
