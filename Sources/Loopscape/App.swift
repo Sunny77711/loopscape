@@ -14,7 +14,7 @@ struct LoopscapeApp: App {
         .defaultSize(width: 780, height: 720)
 
         Settings {
-            SettingsView(loginItem: loginItem)
+            SettingsView(loginItem: loginItem, wallpaper: model)
         }
 
         MenuBarExtra("Loopscape", systemImage: "photo.on.rectangle.angled") {
