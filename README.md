@@ -78,6 +78,8 @@ Before a release, check on a Mac: import and drag/drop a GIF; reject a static im
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for regression checks, cache troubleshooting, and library backup guidance.
+
 ```sh
 swift build
 swift test
