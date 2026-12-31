@@ -1,5 +1,7 @@
 # Loopscape
 
+<img src="Assets/AppIcon/Loopscape-1024.png" width="128" height="128" alt="Loopscape mint infinity icon">
+
 A small native macOS app built with SwiftUI and AppKit. Drop in an animated GIF or local video to loop it behind your desktop icons, across connected displays.
 
 ## Run
@@ -82,3 +84,18 @@ swift test
 ```
 
 The packaging script creates an ad-hoc signed local app in `build/`. Distribution to other Macs requires proper signing and notarization.
+
+## App icon artwork
+
+The packaged app uses a custom mint infinity ribbon on a rounded dark-teal tile. The PNG preview above and the multi-resolution `.icns` share the same original vector drawing. Transparent margins and a subtle shadow keep the silhouette clear against light and dark desktops.
+
+To regenerate the artwork on macOS:
+
+```sh
+./scripts/build-icon.sh
+./scripts/build-app.sh
+```
+
+`scripts/draw-icon.swift` is the editable source (AppKit/CoreGraphics, no third-party dependencies). The icon script renders each size directly from the drawing, builds the ten standard/Retina slots from 16 to 1024 pixels, and writes `Assets/AppIcon/Loopscape.icns`. Intermediate files stay in `.build/icon-artwork`. The app build copies that committed icon into `Contents/Resources` and declares it in `CFBundleIconFile` before signing, so normal builds don't need to regenerate artwork.
+
+Quit the app and replace your installed copy with the rebuilt bundle to see the icon. Finder and the Dock may retain a cached icon briefly; relaunch the installed copy if needed. Command-line/Xcode executable runs don't use the packaged bundle icon. The menu bar keeps its small monochrome symbol for readability.
